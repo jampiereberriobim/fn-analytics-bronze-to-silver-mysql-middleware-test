@@ -9,6 +9,7 @@ def build_table_config() -> TableConfig:
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
         columns=(
             ColumnConfig(
@@ -118,6 +119,7 @@ def test_process_bronze_batch():
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
     )
 
