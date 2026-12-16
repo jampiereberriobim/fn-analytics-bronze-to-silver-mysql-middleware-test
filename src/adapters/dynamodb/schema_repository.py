@@ -70,10 +70,12 @@ class DynamoDBConfigurationRepository(
 
             logger.info(
                 "Table configuration cache hit: "
-                "source=%s schema=%s table=%s",
+                "source=%s schema=%s table=%s "
+                "silver_table=%s",
                 source,
                 schema,
                 table,
+                cached_config.silver_table,
             )
 
             return cached_config
@@ -129,17 +131,38 @@ class DynamoDBConfigurationRepository(
                 f"está deshabilitada"
             )
 
+        silver_table = str(
+            table_item.get("silver_table", "")
+        ).strip()
+
+        if not silver_table:
+
+            logger.error(
+                "Silver table name missing: "
+                "source=%s schema=%s table=%s",
+                source,
+                schema,
+                table,
+            )
+
+            raise SchemaConfigurationError(
+                f"No está definido silver_table para "
+                f"{source}.{schema}.{table}"
+            )
+
         active_version = int(
             table_item["active_version"]
         )
 
         logger.info(
             "Active schema version found: "
-            "source=%s schema=%s table=%s version=%s",
+            "source=%s schema=%s table=%s version=%s "
+            "silver_table=%s",
             source,
             schema,
             table,
             active_version,
+            silver_table,
         )
 
         table_key = (
@@ -225,18 +248,20 @@ class DynamoDBConfigurationRepository(
         logger.info(
             "Schema configuration loaded: "
             "source=%s schema=%s table=%s "
-            "version=%s columns=%s",
+            "version=%s columns=%s silver_table=%s",
             source,
             schema,
             table,
             active_version,
             len(columns),
+            silver_table,
         )
 
         config = TableConfig(
             source=source,
             schema=schema,
             table=table,
+            silver_table=silver_table,
             schema_version=active_version,
             columns=columns,
         )
