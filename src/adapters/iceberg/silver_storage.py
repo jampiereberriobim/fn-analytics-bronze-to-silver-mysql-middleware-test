@@ -63,13 +63,19 @@ class IcebergSilverStorage(SilverStorage):
         source,
         schema,
         table,
+        silver_table,
         schema_version,
     ) -> None:
 
         if not records:
             return
 
-        table_name = f"{schema}_{table}"
+        table_name = str(silver_table).strip()
+
+        if not table_name:
+            raise ValueError(
+                "silver_table must be a non-empty table name"
+            )
 
         rows = []
 
@@ -189,9 +195,10 @@ class IcebergSilverStorage(SilverStorage):
 
             logger.info(
                 "No valid records to upsert: "
-                "schema=%s table=%s",
+                "schema=%s table=%s silver_table=%s",
                 schema,
                 table,
+                table_name,
             )
 
             return
@@ -205,8 +212,11 @@ class IcebergSilverStorage(SilverStorage):
 
                 logger.info(
                     "Loading Iceberg table: "
-                    "schema=%s table=%s "
+                    "database=%s silver_table=%s "
+                    "source_schema=%s source_table=%s "
                     "attempt=%s/%s",
+                    self._database,
+                    table_name,
                     schema,
                     table,
                     attempt,
@@ -238,12 +248,12 @@ class IcebergSilverStorage(SilverStorage):
 
                 logger.info(
                     "Iceberg upsert completed: "
-                    "schema=%s table=%s "
+                    "database=%s silver_table=%s "
                     "rows_updated=%s "
                     "rows_inserted=%s "
                     "attempt=%s",
-                    schema,
-                    table,
+                    self._database,
+                    table_name,
                     result.rows_updated,
                     result.rows_inserted,
                     attempt,
@@ -258,10 +268,10 @@ class IcebergSilverStorage(SilverStorage):
                     logger.error(
                         "Iceberg commit failed after "
                         "all retries: "
-                        "schema=%s table=%s "
+                        "database=%s silver_table=%s "
                         "attempts=%s error=%s",
-                        schema,
-                        table,
+                        self._database,
+                        table_name,
                         MAX_COMMIT_RETRIES,
                         str(exc),
                     )
@@ -275,11 +285,11 @@ class IcebergSilverStorage(SilverStorage):
 
                 logger.warning(
                     "Iceberg concurrent commit detected. "
-                    "Retrying: schema=%s table=%s "
+                    "Retrying: database=%s silver_table=%s "
                     "attempt=%s/%s delay=%ss "
                     "error=%s",
-                    schema,
-                    table,
+                    self._database,
+                    table_name,
                     attempt,
                     MAX_COMMIT_RETRIES,
                     delay,
