@@ -35,6 +35,7 @@ def test_get_table_config_returns_active_configuration():
         "Item": {
             "source": "mysql",
             "schema_table": "mysql#app_bim_prod_1#interop_trx",
+            "silver_table": "payments-interop-trx",
             "active_version": 1,
             "enabled": True,
         }
@@ -74,6 +75,7 @@ def test_get_table_config_returns_active_configuration():
     assert result.source == "mysql"
     assert result.schema == "app_bim_prod_1"
     assert result.table == "interop_trx"
+    assert result.silver_table == "payments-interop-trx"
     assert result.schema_version == 1
 
     assert len(result.columns) == 2
@@ -92,6 +94,29 @@ def test_get_table_config_returns_active_configuration():
     )
 
 
+def test_get_table_config_raises_when_silver_table_is_missing():
+    repository, table_config, _ = build_repository()
+
+    table_config.get_item.return_value = {
+        "Item": {
+            "source": "mysql",
+            "schema_table": "mysql#app_bim_prod_1#interop_trx",
+            "active_version": 1,
+            "enabled": True,
+        }
+    }
+
+    with pytest.raises(
+        SchemaConfigurationError,
+        match="silver_table",
+    ):
+        repository.get_table_config(
+            source="mysql",
+            schema="app_bim_prod_1",
+            table="interop_trx",
+        )
+
+
 def test_get_table_config_ignores_disabled_columns():
     repository, table_config, schema_config = build_repository()
 
@@ -99,6 +124,7 @@ def test_get_table_config_ignores_disabled_columns():
         "Item": {
             "source": "mysql",
             "schema_table": "mysql#app_bim_prod_1#interop_trx",
+            "silver_table": "payments-interop-trx",
             "active_version": 1,
             "enabled": True,
         }
@@ -185,6 +211,7 @@ def test_get_table_config_raises_when_version_has_no_columns():
         "Item": {
             "source": "mysql",
             "schema_table": "mysql#app_bim_prod_1#interop_trx",
+            "silver_table": "payments-interop-trx",
             "active_version": 1,
             "enabled": True,
         }
