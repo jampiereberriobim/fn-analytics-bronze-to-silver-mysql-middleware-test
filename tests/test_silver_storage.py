@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
 import pyarrow as pa
+import pytest
 
 from src.adapters.iceberg.silver_storage import IcebergSilverStorage
 
@@ -44,7 +45,7 @@ def build_record(
 def build_storage() -> IcebergSilverStorage:
     storage = object.__new__(IcebergSilverStorage)
 
-    storage._database = "analytics_silver"
+    storage._database = "pdp-analytics-silver-qa"
 
     catalog = MagicMock()
     iceberg_table = MagicMock()
@@ -114,7 +115,7 @@ def build_iceberg_arrow_table() -> pa.Schema:
     )
 
 
-def test_insert_upsert():
+def test_insert_upsert_uses_dynamodb_silver_table_name():
     storage = build_storage()
 
     iceberg_table = storage._catalog.load_table.return_value
@@ -133,7 +134,12 @@ def test_insert_upsert():
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
+    )
+
+    storage._catalog.load_table.assert_called_once_with(
+        ("pdp-analytics-silver-qa", "payments-interop-trx")
     )
 
     iceberg_table.upsert.assert_called_once()
@@ -180,6 +186,7 @@ def test_update_upsert():
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
     )
 
@@ -219,6 +226,7 @@ def test_delete_upsert():
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
     )
 
@@ -242,6 +250,20 @@ def test_delete_upsert():
     assert row["datalake_schema_version"] == "1"
 
 
+def test_upsert_rejects_empty_silver_table_name():
+    storage = build_storage()
+
+    with pytest.raises(ValueError, match="silver_table"):
+        storage.upsert_batch(
+            records=[build_record("insert")],
+            source="mysql",
+            schema="app_bim_prod_1",
+            table="interop_trx",
+            silver_table=" ",
+            schema_version=1,
+        )
+
+
 def test_unsupported_operation_is_skipped():
     storage = build_storage()
 
@@ -256,6 +278,7 @@ def test_unsupported_operation_is_skipped():
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
+        silver_table="payments-interop-trx",
         schema_version=1,
     )
 
