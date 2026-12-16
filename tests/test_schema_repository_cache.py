@@ -23,6 +23,7 @@ def test_table_config_is_read_from_cache():
             "schema_table": (
                 "mysql#app_bim_prod_1#interop_trx"
             ),
+            "silver_table": "payments-interop-trx",
             "active_version": 1,
             "enabled": True,
         }
@@ -79,6 +80,7 @@ def test_table_config_is_read_from_cache():
     )
 
     assert first_result == second_result
+    assert first_result.silver_table == "payments-interop-trx"
 
     table_config.get_item.assert_called_once()
 
