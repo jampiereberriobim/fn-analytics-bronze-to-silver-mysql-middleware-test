@@ -36,7 +36,7 @@ def test_create_iceberg_table() -> None:
     )
 
     namespace = (
-        "analytics_silver",
+        "pdp-analytics-silver-qa",
     )
 
     table_name = (
