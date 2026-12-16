@@ -13,6 +13,7 @@ class SilverStorage(ABC):
         source: str,
         schema: str,
         table: str,
+        silver_table: str,
         schema_version: int,
     ) -> None:
         raise NotImplementedError
