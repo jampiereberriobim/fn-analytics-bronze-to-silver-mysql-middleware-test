@@ -6,6 +6,7 @@ from typing import Any
 
 import boto3
 import pyarrow as pa
+import pyarrow.compute as pc
 from pyiceberg.catalog import load_catalog
 from pyiceberg.exceptions import CommitFailedException
 
@@ -87,6 +88,16 @@ class IcebergSilverStorage(SilverStorage):
         if not isinstance(records, pa.Table):
             raise TypeError("records must be a pyarrow.Table")
 
+        if "_operation" not in records.column_names:
+            raise ValueError("Arrow batch is missing _operation column")
+
+        operations = pc.utf8_lower(pc.cast(records["_operation"], pa.string()))
+        valid_mask = pc.is_in(
+            operations,
+            value_set=pa.array(["delete", "insert", "update"]),
+        )
+        records = records.filter(valid_mask)
+
         if records.num_rows == 0:
             logger.info(
                 "No valid records to upsert: schema=%s table=%s silver_table=%s",
@@ -124,6 +135,14 @@ class IcebergSilverStorage(SilverStorage):
                         )
                     )
                 )
+
+                target_schema = iceberg_table.schema().as_arrow()
+                missing_keys = [
+                    key for key in join_cols
+                    if key not in records.column_names or key not in target_schema.names
+                ]
+                if missing_keys:
+                    raise ValueError(f"Configured merge keys missing from source or Iceberg schema: {missing_keys}")
 
                 arrow_table = (
                     self._build_arrow_table(
