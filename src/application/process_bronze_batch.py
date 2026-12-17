@@ -167,6 +167,17 @@ class ProcessBronzeBatch:
             len(valid_records),
         )
 
+        join_cols = [
+            column.column
+            for column in config.columns
+            if column.key and column.enabled
+        ]
+
+        if not join_cols:
+            raise ValueError(
+                f"No primary key configured for {message.source}.{message.schema}.{message.table}"
+            )
+
         self._silver_storage.upsert_batch(
             records=valid_records,
             source=message.source,
@@ -174,6 +185,7 @@ class ProcessBronzeBatch:
             table=message.table,
             silver_table=config.silver_table,
             schema_version=config.schema_version,
+            join_cols=join_cols,
         )
 
         logger.info(
