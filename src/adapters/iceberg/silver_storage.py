@@ -65,6 +65,7 @@ class IcebergSilverStorage(SilverStorage):
         table,
         silver_table,
         schema_version,
+        join_cols,
     ) -> None:
 
         if not records:
@@ -76,6 +77,15 @@ class IcebergSilverStorage(SilverStorage):
             raise ValueError(
                 "silver_table must be a non-empty table name"
             )
+
+        join_cols = list(dict.fromkeys(
+            str(column).strip()
+            for column in join_cols
+            if str(column).strip()
+        ))
+
+        if not join_cols:
+            raise ValueError("join_cols must contain at least one primary key")
 
         rows = []
 
@@ -241,7 +251,7 @@ class IcebergSilverStorage(SilverStorage):
 
                 result = iceberg_table.upsert(
                     arrow_table,
-                    join_cols=["id"],
+                    join_cols=join_cols,
                     when_matched_update_all=True,
                     when_not_matched_insert_all=True,
                 )
