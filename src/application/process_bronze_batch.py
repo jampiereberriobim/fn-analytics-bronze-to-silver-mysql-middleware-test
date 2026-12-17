@@ -178,7 +178,7 @@ class ProcessBronzeBatch:
             message.schema,
             message.table,
             config.silver_table,
-            len(valid_records),
+            valid_records.num_rows,
         )
 
     @staticmethod
