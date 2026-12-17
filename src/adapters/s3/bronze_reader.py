@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import io
 from typing import Any
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from src.infrastructure.logger import logger
@@ -39,7 +39,7 @@ class S3BronzeReader(BronzeReader):
         body = response["Body"].read()
 
         table = pq.read_table(
-            io.BytesIO(body)
+            pa.BufferReader(body)
         )
 
         records = table.to_pylist()
