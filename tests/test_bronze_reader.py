@@ -63,12 +63,9 @@ def test_read_bronze_parquet():
         ),
     )
 
-    assert result == records
-    assert len(result) == 2
-    assert result[0]["id"] == 1303731
-    assert result[0]["_operation"] == "insert"
-    assert result[1]["id"] == 1303732
-    assert result[1]["_operation"] == "update"
+    assert isinstance(result, pa.Table)
+    assert result.num_rows == 2
+    assert result.to_pylist() == records
 
 
 def test_read_empty_bronze_parquet():
