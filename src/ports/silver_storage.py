@@ -15,5 +15,6 @@ class SilverStorage(ABC):
         table: str,
         silver_table: str,
         schema_version: int,
+        join_cols: list[str],
     ) -> None:
         raise NotImplementedError
