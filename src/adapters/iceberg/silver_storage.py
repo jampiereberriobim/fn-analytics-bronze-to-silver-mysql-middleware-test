@@ -68,9 +68,6 @@ class IcebergSilverStorage(SilverStorage):
         join_cols,
     ) -> None:
 
-        if not records:
-            return
-
         table_name = str(silver_table).strip()
 
         if not table_name:
@@ -91,18 +88,12 @@ class IcebergSilverStorage(SilverStorage):
             raise TypeError("records must be a pyarrow.Table")
 
         if records.num_rows == 0:
-            return
-
-        if records.num_rows == 0:
-
             logger.info(
-                "No valid records to upsert: "
-                "schema=%s table=%s silver_table=%s",
+                "No valid records to upsert: schema=%s table=%s silver_table=%s",
                 schema,
                 table,
                 table_name,
             )
-
             return
 
         for attempt in range(
