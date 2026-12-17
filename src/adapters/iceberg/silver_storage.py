@@ -87,121 +87,13 @@ class IcebergSilverStorage(SilverStorage):
         if not join_cols:
             raise ValueError("join_cols must contain at least one primary key")
 
-        rows = []
+        if not isinstance(records, pa.Table):
+            raise TypeError("records must be a pyarrow.Table")
 
-        for record in records:
+        if records.num_rows == 0:
+            return
 
-            operation = str(
-                record.get(
-                    "_operation",
-                    "",
-                )
-            ).lower()
-
-            if operation not in {
-                "insert",
-                "update",
-                "delete",
-            }:
-
-                logger.warning(
-                    "Unsupported operation ignored: "
-                    "schema=%s table=%s operation=%s",
-                    schema,
-                    table,
-                    operation,
-                )
-
-                continue
-
-            row = dict(record)
-
-            row.pop(
-                "_operation",
-                None,
-            )
-
-            row.pop(
-                "_schema_version",
-                None,
-            )
-
-            row.pop(
-                "_event_timestamp",
-                None,
-            )
-
-            row.pop(
-                "_transaction_id",
-                None,
-            )
-
-            row.pop(
-                "_sequence_number",
-                None,
-            )
-
-            row["flag_eliminado"] = (
-                "S"
-                if operation == "delete"
-                else "N"
-            )
-
-            row["datalake_operation"] = operation
-
-            event_timestamp = record.get(
-                "_event_timestamp"
-            )
-
-            if event_timestamp:
-                row[
-                    "datalake_operation_timestamp"
-                ] = self._parse_timestamp(
-                    event_timestamp
-                )
-            else:
-                row[
-                    "datalake_operation_timestamp"
-                ] = datetime.now(
-                    timezone.utc
-                )
-
-            transaction_id = record.get(
-                "_transaction_id"
-            )
-
-            row[
-                "datalake_transaction_id"
-            ] = (
-                str(transaction_id)
-                if transaction_id is not None
-                else None
-            )
-
-            sequence_number = record.get(
-                "_sequence_number"
-            )
-
-            row[
-                "datalake_sequence_number"
-            ] = (
-                str(sequence_number)
-                if sequence_number is not None
-                else None
-            )
-
-            row[
-                "datalake_schema_version"
-            ] = str(
-                record.get(
-                    "_schema_version",
-                    schema_version,
-                )
-            )
-
-            rows.append(row)
-
-        if not rows:
+        if records.num_rows == 0:
 
             logger.info(
                 "No valid records to upsert: "
@@ -244,8 +136,9 @@ class IcebergSilverStorage(SilverStorage):
 
                 arrow_table = (
                     self._build_arrow_table(
-                        rows,
+                        records,
                         iceberg_table,
+                        schema_version,
                     )
                 )
 
@@ -308,22 +201,63 @@ class IcebergSilverStorage(SilverStorage):
 
                 time.sleep(delay)
 
-    @staticmethod
+    @classmethod
     def _build_arrow_table(
-        rows,
+        cls,
+        records: pa.Table,
         iceberg_table,
-    ):
+        schema_version: int,
+    ) -> pa.Table:
 
-        arrow_schema = (
-            iceberg_table
-            .schema()
-            .as_arrow()
-        )
+        arrow_schema = iceberg_table.schema().as_arrow()
+        operations = [
+            str(value).lower()
+            for value in records["_operation"].to_pylist()
+        ]
 
-        return pa.Table.from_pylist(
-            rows,
-            schema=arrow_schema,
-        )
+        event_timestamps = records["_event_timestamp"].to_pylist() if "_event_timestamp" in records.column_names else [None] * records.num_rows
+        transaction_ids = records["_transaction_id"].to_pylist() if "_transaction_id" in records.column_names else [None] * records.num_rows
+        sequence_numbers = records["_sequence_number"].to_pylist() if "_sequence_number" in records.column_names else [None] * records.num_rows
+        schema_versions = records["_schema_version"].to_pylist() if "_schema_version" in records.column_names else [schema_version] * records.num_rows
+
+        now = datetime.now(timezone.utc)
+        metadata = {
+            "flag_eliminado": [
+                "S" if operation == "delete" else "N"
+                for operation in operations
+            ],
+            "datalake_operation": operations,
+            "datalake_operation_timestamp": [
+                cls._parse_timestamp(value) if value else now
+                for value in event_timestamps
+            ],
+            "datalake_transaction_id": [
+                str(value) if value is not None else None
+                for value in transaction_ids
+            ],
+            "datalake_sequence_number": [
+                str(value) if value is not None else None
+                for value in sequence_numbers
+            ],
+            "datalake_schema_version": [
+                str(value if value is not None else schema_version)
+                for value in schema_versions
+            ],
+        }
+
+        arrays = []
+        for field in arrow_schema:
+            if field.name in metadata:
+                array = pa.array(metadata[field.name], type=field.type)
+            elif field.name in records.column_names:
+                array = records[field.name].combine_chunks()
+                if array.type != field.type:
+                    array = array.cast(field.type, safe=False)
+            else:
+                array = pa.nulls(records.num_rows, type=field.type)
+            arrays.append(array)
+
+        return pa.Table.from_arrays(arrays, schema=arrow_schema)
 
     @staticmethod
     def _parse_timestamp(value):
