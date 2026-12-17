@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock
 
+import pyarrow as pa
+
 from src.application.process_bronze_batch import ProcessBronzeBatch
 from src.domain.models import ColumnConfig, TableConfig
 
@@ -89,7 +91,7 @@ def test_process_bronze_batch():
         silver_storage,
     ) = build_processor()
 
-    records = [build_record("insert")]
+    records = pa.Table.from_pylist([build_record("insert")])
 
     bronze_reader.read.return_value = records
 
@@ -133,7 +135,7 @@ def test_process_bronze_batch_with_empty_records():
         silver_storage,
     ) = build_processor()
 
-    bronze_reader.read.return_value = []
+    bronze_reader.read.return_value = pa.table({"id": pa.array([], type=pa.int64()), "_operation": pa.array([], type=pa.string())})
 
     message = build_message()
 
