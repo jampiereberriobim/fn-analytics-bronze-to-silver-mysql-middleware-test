@@ -49,7 +49,7 @@ class S3BronzeReader(BronzeReader):
             "bucket=%s key=%s records=%s",
             bucket,
             key,
-            len(records),
+            records,
         )
 
         return table
