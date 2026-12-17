@@ -137,6 +137,7 @@ def test_insert_upsert_uses_dynamodb_silver_table_name():
         silver_table="payments-interop-trx",
         schema_version=1,
         join_cols=["id"],
+        join_cols=["id"],
     )
 
     storage._catalog.load_table.assert_called_once_with(
@@ -189,6 +190,7 @@ def test_update_upsert():
         table="interop_trx",
         silver_table="payments-interop-trx",
         schema_version=1,
+        join_cols=["id"],
     )
 
     iceberg_table.upsert.assert_called_once()
@@ -229,6 +231,7 @@ def test_delete_upsert():
         table="interop_trx",
         silver_table="payments-interop-trx",
         schema_version=1,
+        join_cols=["id"],
     )
 
     iceberg_table.upsert.assert_called_once()
@@ -263,6 +266,8 @@ def test_upsert_rejects_empty_silver_table_name():
             silver_table=" ",
             schema_version=1,
             join_cols=["id"],
+        join_cols=["id"],
+            join_cols=["id"],
         )
 
 
@@ -282,6 +287,7 @@ def test_unsupported_operation_is_skipped():
         table="interop_trx",
         silver_table="payments-interop-trx",
         schema_version=1,
+        join_cols=["id"],
     )
 
     iceberg_table.upsert.assert_not_called()
