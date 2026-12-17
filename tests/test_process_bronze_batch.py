@@ -116,15 +116,15 @@ def test_process_bronze_batch():
         table="interop_trx",
     )
 
-    silver_storage.upsert_batch.assert_called_once_with(
-        records=records,
-        source="mysql",
-        schema="app_bim_prod_1",
-        table="interop_trx",
-        silver_table="payments-interop-trx",
-        schema_version=1,
-        join_cols=["id"],
-    )
+    silver_storage.upsert_batch.assert_called_once()
+    call = silver_storage.upsert_batch.call_args
+    assert call.kwargs["records"].to_pylist() == records.to_pylist()
+    assert call.kwargs["source"] == "mysql"
+    assert call.kwargs["schema"] == "app_bim_prod_1"
+    assert call.kwargs["table"] == "interop_trx"
+    assert call.kwargs["silver_table"] == "payments-interop-trx"
+    assert call.kwargs["schema_version"] == 1
+    assert call.kwargs["join_cols"] == ["id"]
 
 
 def test_process_bronze_batch_with_empty_records():
