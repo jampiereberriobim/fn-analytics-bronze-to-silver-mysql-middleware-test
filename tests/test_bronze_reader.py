@@ -104,4 +104,5 @@ def test_read_empty_bronze_parquet():
         Key="batch-empty.parquet",
     )
 
-    assert result == []
+    assert isinstance(result, pa.Table)
+    assert result.num_rows == 0
