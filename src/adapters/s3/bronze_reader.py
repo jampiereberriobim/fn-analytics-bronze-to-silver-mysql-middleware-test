@@ -22,7 +22,7 @@ class S3BronzeReader(BronzeReader):
         self,
         bucket: str,
         key: str,
-    ) -> list[dict[str, Any]]:
+    ) -> pa.Table:
 
         logger.info(
             "Reading Bronze Parquet: "
@@ -42,7 +42,7 @@ class S3BronzeReader(BronzeReader):
             pa.BufferReader(body)
         )
 
-        records = table.to_pylist()
+        records = table.num_rows
 
         logger.info(
             "Bronze Parquet read successfully: "
@@ -52,4 +52,4 @@ class S3BronzeReader(BronzeReader):
             len(records),
         )
 
-        return records
+        return table
