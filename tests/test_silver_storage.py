@@ -258,7 +258,7 @@ def test_upsert_rejects_empty_silver_table_name():
 
     with pytest.raises(ValueError, match="silver_table"):
         storage.upsert_batch(
-            records=[build_record("insert")],
+            records=pa.Table.from_pylist([build_record("insert")]),
             source="mysql",
             schema="app_bim_prod_1",
             table="interop_trx",
