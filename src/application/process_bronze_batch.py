@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
+import pyarrow as pa
+import pyarrow.compute as pc
 
 from src.domain.models import BronzeMessage
 from src.infrastructure.logger import logger
@@ -61,7 +62,7 @@ class ProcessBronzeBatch:
             key=key,
         )
 
-        if not records:
+        if records.num_rows == 0:
 
             logger.info(
                 "Bronze batch contains no records: "
@@ -74,7 +75,7 @@ class ProcessBronzeBatch:
         logger.info(
             "Bronze batch loaded: "
             "records=%s schema=%s table=%s",
-            len(records),
+            records.num_rows,
             message.schema,
             message.table,
         )
@@ -112,37 +113,19 @@ class ProcessBronzeBatch:
             "delete",
         }
 
-        valid_records: list[
-            dict[str, Any]
-        ] = []
+        if "_operation" not in records.column_names:
+            raise ValueError("Bronze Parquet is missing _operation column")
 
-        for record in records:
+        operation_column = pc.utf8_lower(
+            pc.cast(records["_operation"], pa.string())
+        )
+        valid_mask = pc.is_in(
+            operation_column,
+            value_set=pa.array(sorted(valid_operations)),
+        )
+        valid_records = records.filter(valid_mask)
 
-            operation = str(
-                record.get(
-                    "_operation",
-                    "",
-                )
-            ).lower()
-
-            if operation not in valid_operations:
-
-                logger.warning(
-                    "Ignoring unsupported Bronze "
-                    "operation: schema=%s table=%s "
-                    "operation=%s",
-                    message.schema,
-                    message.table,
-                    operation,
-                )
-
-                continue
-
-            valid_records.append(
-                record
-            )
-
-        if not valid_records:
+        if valid_records.num_rows == 0:
 
             logger.info(
                 "No valid CDC records to process: "
@@ -164,7 +147,7 @@ class ProcessBronzeBatch:
             message.schema,
             message.table,
             config.silver_table,
-            len(valid_records),
+            valid_records.num_rows,
         )
 
         join_cols = [
