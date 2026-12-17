@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any
+import pyarrow as pa
 
 
 class BronzeReader(ABC):
@@ -11,5 +11,5 @@ class BronzeReader(ABC):
         self,
         bucket: str,
         key: str,
-    ) -> list[dict[str, Any]]:
+    ) -> pa.Table:
         raise NotImplementedError
