@@ -130,7 +130,7 @@ def test_insert_upsert_uses_dynamodb_silver_table_name():
     )
 
     storage.upsert_batch(
-        records=[build_record("insert")],
+        records=pa.Table.from_pylist([build_record("insert")]),
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
@@ -178,12 +178,12 @@ def test_update_upsert():
     )
 
     storage.upsert_batch(
-        records=[
+        records=pa.Table.from_pylist([
             build_record(
                 "update",
                 comentario="PRUEBA_UPDATE",
             )
-        ],
+        ]),
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
@@ -224,7 +224,7 @@ def test_delete_upsert():
     )
 
     storage.upsert_batch(
-        records=[build_record("delete")],
+        records=pa.Table.from_pylist([build_record("delete")]),
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
@@ -278,7 +278,7 @@ def test_unsupported_operation_is_skipped():
     )
 
     storage.upsert_batch(
-        records=[build_record("invalid")],
+        records=pa.Table.from_pylist([build_record("invalid")]),
         source="mysql",
         schema="app_bim_prod_1",
         table="interop_trx",
