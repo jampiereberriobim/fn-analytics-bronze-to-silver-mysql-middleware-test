@@ -94,10 +94,12 @@ class ProcessBronzeBatch:
 
         logger.info(
             "Table configuration loaded: "
-            "schema=%s table=%s version=%s",
+            "schema=%s table=%s version=%s "
+            "silver_table=%s",
             message.schema,
             message.table,
             config.schema_version,
+            config.silver_table,
         )
 
         # ----------------------------------------------
@@ -157,9 +159,11 @@ class ProcessBronzeBatch:
 
         logger.info(
             "Applying Bronze changes to Silver: "
-            "schema=%s table=%s records=%s",
+            "schema=%s table=%s silver_table=%s "
+            "records=%s",
             message.schema,
             message.table,
+            config.silver_table,
             len(valid_records),
         )
 
@@ -168,14 +172,17 @@ class ProcessBronzeBatch:
             source=message.source,
             schema=message.schema,
             table=message.table,
+            silver_table=config.silver_table,
             schema_version=config.schema_version,
         )
 
         logger.info(
             "Bronze to Silver processing completed: "
-            "schema=%s table=%s records=%s",
+            "schema=%s table=%s silver_table=%s "
+            "records=%s",
             message.schema,
             message.table,
+            config.silver_table,
             len(valid_records),
         )
 

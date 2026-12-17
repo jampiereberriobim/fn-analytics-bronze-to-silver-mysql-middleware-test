@@ -30,11 +30,12 @@ class ColumnConfig:
 @dataclass(frozen=True, slots=True)
 class TableConfig:
     """
-    Contrato de una tabla para procesamiento Bronze.
+    Contrato de una tabla para procesamiento Bronze-to-Silver.
     """
 
     source: str
     schema: str
     table: str
+    silver_table: str
     schema_version: int
     columns: tuple[ColumnConfig, ...]
