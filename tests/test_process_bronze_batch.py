@@ -121,6 +121,7 @@ def test_process_bronze_batch():
         table="interop_trx",
         silver_table="payments-interop-trx",
         schema_version=1,
+        join_cols=["id"],
     )
 
 
